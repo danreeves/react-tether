@@ -157,8 +157,13 @@ export default class ReactTether extends Component<ReactTetherProps> {
 			this._destroy();
 		}
 
-		this._tetherInstance = new Tether(tetherOptions);
-		this._registerEventListeners();
+		// Use requestAnimationFrame to defer tether instance creation until after
+		// the browser has completed layout. This prevents positioning issues that
+		// can occur when the DOM hasn't fully settled.
+		requestAnimationFrame(() => {
+			this._tetherInstance = new Tether(tetherOptions);
+			this._registerEventListeners();
+		});
 	}
 
 	_destroyTetherInstance() {
@@ -277,15 +282,19 @@ export default class ReactTether extends Component<ReactTetherProps> {
 			}
 		}
 
-		this._addContainerToDOM();
+		// Use requestAnimationFrame to defer DOM mutations and tether updates until
+		// after the browser has completed layout. This prevents positioning issues
+		// and flickering that can occur during rapid updates.
+		requestAnimationFrame(() => {
+			this._addContainerToDOM();
 
-		if (this._tetherInstance) {
-			this._tetherInstance.setOptions(tetherOptions);
-		} else {
-			this._createTetherInstance(tetherOptions);
-		}
-
-		this._tetherInstance?.position();
+			if (this._tetherInstance) {
+				this._tetherInstance.setOptions(tetherOptions);
+				this._tetherInstance.position();
+			} else {
+				this._createTetherInstance(tetherOptions);
+			}
+		});
 	}
 
 	override render() {
